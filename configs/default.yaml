@@ -1,0 +1,80 @@
+# Default NILM Experiment Configuration (REFIT 8-second smart meter dataset)
+seed: 42
+
+data:
+  data_dir: "data/synthetic"          # Point to "data/raw/refit" when using real REFIT CSVs
+  sample_period_sec: 8                # REFIT native sampling rate (8 seconds)
+  max_ffill_gap_sec: 180              # Forward-fill short dropouts (< 3 minutes); drop longer gaps
+  aggregate_max_watts: 12000.0        # Cap impossible main-meter glitches
+  window_size: 299                    # 299 * 8s ≈ 40 minutes (use 599 for ~80 min)
+  train_stride: 5                     # Sliding window stride for training (set 1 for max density)
+  eval_stride: 1                      # Stride for Seq2Point validation/test
+  seq2seq_eval_stride: 32             # Overlap stride for Seq2Seq timeline reconstruction
+  split_mode: "cross_house"           # "cross_house" or "chronological"
+  # Cross-house split (all 4 houses contain kettle, fridge, microwave, washing_machine, dishwasher)
+  train_houses: [2, 5]
+  val_houses: [9]
+  test_houses: [3]
+  # Chronological split (used when split_mode == "chronological")
+  chronological_house: 2
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  # Target normalization: "max_scale" scales to [0, 1] by max_watts; "zscore" standardizes
+  target_norm: "max_scale"
+
+appliances:
+  kettle:
+    max_watts: 3100.0
+    on_threshold: 500.0               # Kettle spikes ~2000W; 500W cleanly separates boils from noise
+    min_on_duration_sec: 16
+  microwave:
+    max_watts: 2000.0
+    on_threshold: 200.0
+    min_on_duration_sec: 16
+  fridge:
+    max_watts: 400.0
+    on_threshold: 40.0                # Compressor cycles ~80-150W
+    min_on_duration_sec: 64
+  washing_machine:
+    max_watts: 2600.0
+    on_threshold: 20.0                # Multi-stage: tumbling (~50-200W), heating (~2000W), spin
+    min_on_duration_sec: 120
+  dishwasher:
+    max_watts: 2600.0
+    on_threshold: 20.0
+    min_on_duration_sec: 120
+
+models:
+  seq2point_cnn:
+    dropout: 0.1
+    dense_units: 1024
+  cnn_bigru:
+    conv_channels: 64
+    gru_hidden: 128
+    gru_layers: 2
+    dropout: 0.15
+  transformer:
+    d_model: 128
+    nhead: 4
+    num_layers: 3
+    dim_feedforward: 256
+    dropout: 0.1
+
+training:
+  batch_size: 128
+  epochs: 25
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  scheduler: "cosine"                 # "cosine" or "plateau"
+  early_stopping_patience: 6
+  loss_type: "dual"                   # "dual" (regression + BCE), "l1", or "mse"
+  regression_loss: "mse"              # "mse" or "l1" inside dual loss
+  bce_weight: 0.3                     # Weight of ON/OFF BCE term in dual-objective loss
+  use_gate: true                      # Multiply predicted power by sigmoid(on_logits) during inference
+  grad_clip_norm: 1.0
+  num_workers: 0                      # Set 2-4 on Linux / Colab GPUs
+  amp: true                           # Automatic Mixed Precision when CUDA is available
+
+output:
+  artifacts_dir: "outputs"
