@@ -15,6 +15,7 @@ import matplotlib.pyplot as plt
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from nilm.evaluation.fault_detection import analyze_appliance_health, inject_demo_fault
 from nilm.evaluation.metrics import compute_nilm_metrics
 from nilm.visualization.plots import (
     plot_daily_energy_breakdown,
@@ -105,3 +106,40 @@ def test_all_four_report_plots_render_and_save(tmp_path: Path) -> None:
     )
     plt.close(fig4)
     assert p4.exists() and p4.stat().st_size > 1000
+
+
+def test_fault_detection_healthy_and_injected_faults() -> None:
+    n = 10800  # 24 hours at 8s
+    fridge = np.zeros(n, dtype=np.float32)
+    # Normal 120W fridge cycles (15 min ON every 45 min)
+    for start in range(0, n, 337):
+        fridge[start : min(n, start + 112)] = 120.0
+
+    kettle = np.zeros(n, dtype=np.float32)
+    # Two normal 3-min boils (~2100W)
+    kettle[1000:1022] = 2100.0
+    kettle[5000:5022] = 2100.0
+
+    healthy_preds = {"fridge": fridge, "kettle": kettle}
+    alerts_healthy = {a.appliance: a for a in analyze_appliance_health(healthy_preds, sample_period_sec=8)}
+    assert alerts_healthy["fridge"].status == "Healthy"
+    assert alerts_healthy["kettle"].status == "Healthy"
+
+    # Faulty fridge scenario
+    faulty_fridge_preds = inject_demo_fault(
+        healthy_preds,
+        "Faulty Fridge (Broken Door Seal — 95 min Continuous + 255W)",
+        sample_period_sec=8,
+    )
+    alerts_fridge = {a.appliance: a for a in analyze_appliance_health(faulty_fridge_preds, sample_period_sec=8)}
+    assert alerts_fridge["fridge"].status == "Fault Detected"
+    assert alerts_fridge["fridge"].extra_daily_kwh > 0.0
+
+    # Faulty kettle scenario
+    faulty_kettle_preds = inject_demo_fault(
+        healthy_preds,
+        "Faulty Kettle (Stuck Thermostat — 11 min Boil)",
+        sample_period_sec=8,
+    )
+    alerts_kettle = {a.appliance: a for a in analyze_appliance_health(faulty_kettle_preds, sample_period_sec=8)}
+    assert alerts_kettle["kettle"].status == "Fault Detected"
