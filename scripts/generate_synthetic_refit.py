@@ -17,7 +17,7 @@ def parse_args() -> argparse.Namespace:
         description="Generate realistic synthetic CLEAN_House*.csv files matching REFIT schema."
     )
     parser.add_argument("--output-dir", type=str, default="data/synthetic")
-    parser.add_argument("--houses", type=int, nargs="+", default=[2, 3, 5, 9])
+    parser.add_argument("--houses", type=int, nargs="+", default=[2, 3, 5])
     parser.add_argument("--days", type=int, default=7, help="Number of days per house.")
     parser.add_argument("--sample-period", type=int, default=8, help="Sampling period in seconds.")
     parser.add_argument("--seed", type=int, default=42)

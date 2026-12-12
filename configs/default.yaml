@@ -11,9 +11,9 @@ data:
   eval_stride: 1                      # Stride for Seq2Point validation/test
   seq2seq_eval_stride: 32             # Overlap stride for Seq2Seq timeline reconstruction
   split_mode: "cross_house"           # "cross_house" or "chronological"
-  # Cross-house split (all 4 houses contain kettle, fridge, microwave, washing_machine, dishwasher)
-  train_houses: [2, 5]
-  val_houses: [9]
+  # Cross-house split (Houses 2, 3, 5 are all on Zenodo 5063428 and contain all 5 appliances)
+  train_houses: [2]
+  val_houses: [5]
   test_houses: [3]
   # Chronological split (used when split_mode == "chronological")
   chronological_house: 2

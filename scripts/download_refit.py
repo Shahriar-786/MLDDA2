@@ -46,7 +46,7 @@ def _download_file(url: str, dest: Path) -> None:
 
 def download_refit_houses(
     output_dir: str | Path = "data/raw/refit",
-    houses: Iterable[int] = (2, 3, 5, 9),
+    houses: Iterable[int] = (2, 3, 5),
 ) -> Dict[int, Path]:
     """Download real REFIT CLEAN_House*.csv files from Zenodo record 5063428."""
     out_dir = Path(output_dir)
@@ -119,7 +119,7 @@ def download_refit_houses(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Download real REFIT Cleaned CSVs from Zenodo.")
     parser.add_argument("--output-dir", type=str, default="data/raw/refit")
-    parser.add_argument("--houses", type=int, nargs="+", default=[2, 3, 5, 9])
+    parser.add_argument("--houses", type=int, nargs="+", default=[2, 3, 5])
     return parser.parse_args()
 
 

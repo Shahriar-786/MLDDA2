@@ -109,8 +109,8 @@ class DataConfig:
     eval_stride: int = 1
     seq2seq_eval_stride: int = 32
     split_mode: str = "cross_house"
-    train_houses: List[int] = field(default_factory=lambda: [2, 5])
-    val_houses: List[int] = field(default_factory=lambda: [9])
+    train_houses: List[int] = field(default_factory=lambda: [2])
+    val_houses: List[int] = field(default_factory=lambda: [5])
     test_houses: List[int] = field(default_factory=lambda: [3])
     chronological_house: int = 2
     train_ratio: float = 0.70

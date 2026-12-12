@@ -120,7 +120,7 @@ if torch.cuda.is_available():
 
 REFIT records 20 UK homes at **8-second intervals** (`Aggregate` + `Appliance1..Appliance9`). Because each home wires appliances to different sub-meter channels, `REFIT_HOUSE_APPLIANCES` maps exact channel IDs per house.
 
-- **Cross-House Generalization Split (Default):** Train on **Houses 2 & 5** → Validate on **House 9** → Test on completely unseen **House 3**. All four houses monitor all 5 target appliances.
+- **Cross-House Generalization Split (Default):** Train on **House 2** → Validate on **House 5** → Test on completely unseen **House 3**. All three houses exist on Zenodo (`5063428`) and monitor all 5 target appliances.
 - **Chronological Split (Optional):** First 70% of days Train, next 15% Validation, final 15% Test (**never randomly shuffled**).""",
         ),
         _writefile_cell("wf-yaml", "configs/default.yaml"),
@@ -173,7 +173,7 @@ REFIT records 20 UK homes at **8-second intervals** (`Aggregate` + `Appliance1..
             "sec-6-datasource",
             """## Section 6: Real REFIT Dataset (Default) vs. Synthetic Quickstart
 
-- **Real REFIT (`USE_SYNTHETIC_DEMO = False`, Default):** Automatically uses Kaggle/Google Drive REFIT CSVs if present, or downloads `CLEAN_House2.csv`, `CLEAN_House3.csv`, `CLEAN_House5.csv`, and `CLEAN_House9.csv` directly from **Zenodo (`https://zenodo.org/records/5063428`)** into `data/raw/refit/`. Uses `train_stride = 25` so real 2-year CSVs train fast on Colab/Kaggle T4 GPUs.
+- **Real REFIT (`USE_SYNTHETIC_DEMO = False`, Default):** Automatically uses Kaggle/Google Drive REFIT CSVs if present, or downloads `CLEAN_House2.csv`, `CLEAN_House3.csv`, and `CLEAN_House5.csv` directly from **Zenodo (`https://zenodo.org/records/5063428`)** into `data/raw/refit/`. Uses `train_stride = 25` so real 2-year CSVs train fast on Colab/Kaggle T4 GPUs.
 - **Synthetic Quickstart (`USE_SYNTHETIC_DEMO = True`):** Generates synthetic REFIT-schema CSVs offline in ~5 seconds for rapid testing.""",
         ),
         _code(
@@ -196,7 +196,7 @@ if USE_SYNTHETIC_DEMO:
     DATA_DIR = PROJECT_ROOT / 'data' / 'synthetic'
     generate_synthetic_refit_dataset(
         output_dir=DATA_DIR,
-        houses=[2, 3, 5, 9],
+        houses=[2, 3, 5],
         days=SYNTHETIC_DAYS,
         sample_period_sec=cfg.data.sample_period_sec,
         seed=cfg.seed,
@@ -219,7 +219,7 @@ else:
         DATA_DIR = PROJECT_ROOT / 'data' / 'raw' / 'refit'
         sys.path.insert(0, str(PROJECT_ROOT / 'scripts'))
         from download_refit import download_refit_houses
-        download_refit_houses(output_dir=DATA_DIR, houses=[2, 3, 5, 9])
+        download_refit_houses(output_dir=DATA_DIR, houses=[2, 3, 5])
 
     cfg.training.epochs = 15
     cfg.data.train_stride = 25  # Fast GPU training on real 2-year REFIT files
