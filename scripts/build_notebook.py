@@ -86,6 +86,7 @@ from pathlib import Path
 
 for d in [
     'configs',
+    'scripts',
     'src/nilm/data',
     'src/nilm/models',
     'src/nilm/training',
@@ -167,12 +168,13 @@ REFIT records 20 UK homes at **8-second intervals** (`Aggregate` + `Appliance1..
         _writefile_cell("wf-fault", "src/nilm/evaluation/fault_detection.py"),
         _writefile_cell("wf-eval-init", "src/nilm/evaluation/__init__.py"),
         _writefile_cell("wf-plots", "src/nilm/visualization/plots.py"),
+        _writefile_cell("wf-download", "scripts/download_refit.py"),
         _md(
             "sec-6-datasource",
-            """## Section 6: Select Dataset Mode (Synthetic Quickstart vs. Real REFIT CSVs)
+            """## Section 6: Real REFIT Dataset (Default) vs. Synthetic Quickstart
 
-- **Quickstart (`USE_SYNTHETIC_DEMO = True`):** Generates realistic `CLEAN_House2.csv`, `CLEAN_House3.csv`, `CLEAN_House5.csv`, and `CLEAN_House9.csv` files (with domain shift, dropouts, and glitches) so you can run the full benchmark immediately.
-- **Real REFIT (`USE_SYNTHETIC_DEMO = False`):** Point `DATA_DIR` to your downloaded Strathclyde PurePortal / Kaggle REFIT folder containing `CLEAN_House*.csv`.""",
+- **Real REFIT (`USE_SYNTHETIC_DEMO = False`, Default):** Automatically uses Kaggle/Google Drive REFIT CSVs if present, or downloads `CLEAN_House2.csv`, `CLEAN_House3.csv`, `CLEAN_House5.csv`, and `CLEAN_House9.csv` directly from **Zenodo (`https://zenodo.org/records/5063428`)** into `data/raw/refit/`. Uses `train_stride = 25` so real 2-year CSVs train fast on Colab/Kaggle T4 GPUs.
+- **Synthetic Quickstart (`USE_SYNTHETIC_DEMO = True`):** Generates synthetic REFIT-schema CSVs offline in ~5 seconds for rapid testing.""",
         ),
         _code(
             "cell-run-data",
@@ -184,8 +186,8 @@ from torch.utils.data import DataLoader
 from nilm.config import load_config
 from nilm.data.synthetic import generate_synthetic_refit_dataset
 
-USE_SYNTHETIC_DEMO = True
-SYNTHETIC_DAYS = 10  # 10 days per house (~108,000 samples each at 8s)
+USE_SYNTHETIC_DEMO = False  # Set True for instant offline synthetic test
+SYNTHETIC_DAYS = 10
 
 cfg = load_config(PROJECT_ROOT / 'configs' / 'default.yaml')
 cfg.training.num_workers = 2 if os.name != 'nt' else 0
@@ -200,12 +202,27 @@ if USE_SYNTHETIC_DEMO:
         seed=cfg.seed,
     )
     cfg.training.epochs = 12
+    cfg.data.train_stride = 5
 else:
-    # For Google Drive on Colab, uncomment these two lines:
-    # from google.colab import drive
-    # drive.mount('/content/drive')
-    DATA_DIR = Path('/content/drive/MyDrive/REFIT')
-    cfg.training.epochs = 25
+    # Auto-detect existing Kaggle or Google Drive REFIT folder, else download from Zenodo 5063428
+    candidate_dirs = [
+        Path('/content/drive/MyDrive/REFIT'),
+        Path('/kaggle/input/uk-refit-smart-meter-electrical-load'),
+        Path('/kaggle/input/refit-electrical-load-measurements'),
+        PROJECT_ROOT / 'data' / 'raw' / 'refit',
+    ]
+    found_dir = next((d for d in candidate_dirs if (d / 'CLEAN_House2.csv').exists()), None)
+    if found_dir is not None:
+        DATA_DIR = found_dir
+        print('Found existing real REFIT CSVs in:', DATA_DIR)
+    else:
+        DATA_DIR = PROJECT_ROOT / 'data' / 'raw' / 'refit'
+        sys.path.insert(0, str(PROJECT_ROOT / 'scripts'))
+        from download_refit import download_refit_houses
+        download_refit_houses(output_dir=DATA_DIR, houses=[2, 3, 5, 9])
+
+    cfg.training.epochs = 15
+    cfg.data.train_stride = 25  # Fast GPU training on real 2-year REFIT files
 
 cfg.data.data_dir = str(DATA_DIR)
 ARTIFACTS_DIR = PROJECT_ROOT / 'outputs' / ('synthetic_run' if USE_SYNTHETIC_DEMO else 'refit_run')
@@ -436,6 +453,7 @@ def main() -> None:
         td_path = Path(td)
         for d in [
             "configs",
+            "scripts",
             "src/nilm/data",
             "src/nilm/models",
             "src/nilm/training",

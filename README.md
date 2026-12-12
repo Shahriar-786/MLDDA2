@@ -86,14 +86,15 @@ python scripts/evaluate.py --data-dir data/synthetic --appliances kettle fridge 
 
 ### 3. Switch to the Real REFIT Dataset
 
-1. Download the free **REFIT Electrical Load Measurements (Cleaned)** CSVs from:
-   - [University of Strathclyde PurePortal (Official REFIT)](https://pureportal.strath.ac.uk/en/datasets/refit-electrical-load-measurements-cleaned)
-   - Or Kaggle (search `"REFIT Electrical Load Measurements"`).
-2. Place `CLEAN_House2.csv`, `CLEAN_House3.csv`, `CLEAN_House5.csv`, and `CLEAN_House9.csv` inside `data/raw/refit/`.
-3. Run training and evaluation using the exact same commands by pointing `--data-dir`:
+1. Download the free **REFIT Electrical Load Measurements (Cleaned)** CSVs (`CLEAN_House2.csv`, `CLEAN_House3.csv`, `CLEAN_House5.csv`, `CLEAN_House9.csv`) automatically from Zenodo (`https://zenodo.org/records/5063428`) using:
+   ```bash
+   python scripts/download_refit.py --output-dir data/raw/refit --houses 2 3 5 9
+   ```
+   *(Or download manually from [Zenodo Record 5063428](https://zenodo.org/records/5063428), [University of Strathclyde PurePortal](https://pureportal.strath.ac.uk/en/datasets/refit-electrical-load-measurements-cleaned), or Kaggle `"UK REFIT Smart Meter Electrical Load"`.)*
+2. Run training and evaluation using `--data-dir data/raw/refit` (recommended `--train-stride 25` for fast GPU training on 2-year CSVs):
 
 ```bash
-python scripts/train.py --data-dir data/raw/refit --output-dir outputs/refit_real
+python scripts/train.py --data-dir data/raw/refit --train-stride 25 --output-dir outputs/refit_real
 python scripts/evaluate.py --data-dir data/raw/refit --artifacts-dir outputs/refit_real
 ```
 
